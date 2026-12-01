@@ -1,0 +1,738 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>PressPoint — Growth Dashboard</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;600&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.0/chart.umd.min.js"></script>
+<style>
+:root{
+  --paper:#F3EFE6; --paper2:#EAE3D3; --ink:#1B1912;
+  --cyan:#0091C8; --magenta:#D6006F; --yellow:#E8A400; --line:#c9c0aa;
+  --card:#FBFAF5; --danger:#B3261E; --good:#1E7A46;
+}
+:root:not([data-theme="light"]) { }
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --paper:#17140F; --paper2:#211D15; --ink:#F3EFE6;
+    --card:#221E16; --line:#4a4230;
+  }
+}
+:root[data-theme="dark"]{
+  --paper:#17140F; --paper2:#211D15; --ink:#F3EFE6;
+  --card:#221E16; --line:#4a4230;
+}
+*{box-sizing:border-box;}
+html{scroll-padding-top:env(safe-area-inset-top,0px);height:100%;}
+body{
+  margin:0;height:100%;background:var(--paper);color:var(--ink);
+  font-family:'IBM Plex Sans',sans-serif;
+  padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);
+}
+h1,h2,h3,.display{font-family:'Archivo Black',sans-serif;font-weight:400;letter-spacing:.2px;}
+.mono{font-family:'IBM Plex Mono',monospace;}
+/* register-mark motif */
+.reg{width:14px;height:14px;position:relative;flex:none;opacity:.8}
+.reg:before,.reg:after{content:"";position:absolute;background:currentColor;}
+.reg:before{left:50%;top:0;width:1.4px;height:100%;transform:translateX(-50%);}
+.reg:after{top:50%;left:0;height:1.4px;width:100%;transform:translateY(-50%);}
+.reg-circle{position:absolute;inset:2px;border:1.4px solid currentColor;border-radius:50%;}
+
+/* ---- Login ---- */
+#login{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:var(--paper);z-index:50;}
+.login-card{background:var(--card);border:1px solid var(--line);padding:40px 36px;width:min(360px,90vw);}
+.login-card h1{font-size:26px;margin:0 0 4px;}
+.login-card p{margin:0 0 24px;color:#7a7360;font-size:13px;}
+.field{margin-bottom:14px;}
+.field label{display:block;font-size:11px;text-transform:uppercase;letter-spacing:1px;color:#8a8268;margin-bottom:6px;}
+.field input{width:100%;padding:10px 12px;border:1px solid var(--line);background:var(--paper);color:var(--ink);font-family:inherit;font-size:14px;}
+.field input:focus{outline:2px solid var(--cyan);outline-offset:1px;}
+.btn{border:none;padding:11px 18px;font-family:'IBM Plex Sans',sans-serif;font-weight:600;font-size:13px;cursor:pointer;}
+.btn-primary{background:var(--ink);color:var(--paper);width:100%;}
+.btn-primary:focus-visible,.tab:focus-visible,.btn:focus-visible{outline:2px solid var(--cyan);outline-offset:2px;}
+.hint{margin-top:14px;font-size:11px;color:#8a8268;}
+
+/* ---- Shell ---- */
+#app{display:none;min-height:100%;}
+.shell{display:flex;min-height:100vh;}
+.side{width:220px;flex:none;background:var(--paper2);border-right:1px solid var(--line);padding:20px 12px;display:flex;flex-direction:column;}
+.brand{display:flex;align-items:center;gap:10px;padding:6px 8px 20px;}
+.brand .display{font-size:16px;}
+.nav-item{display:flex;align-items:center;gap:10px;padding:10px 12px;font-size:13.5px;color:var(--ink);opacity:.72;cursor:pointer;border-left:2px solid transparent;}
+.nav-item:hover{opacity:1;}
+.nav-item.active{opacity:1;border-left-color:var(--magenta);background:var(--card);font-weight:600;}
+.side-foot{margin-top:auto;padding:12px 8px;font-size:11px;color:#8a8268;border-top:1px solid var(--line);}
+.side-foot button{background:none;border:none;color:var(--cyan);cursor:pointer;font-size:11px;padding:0;margin-top:6px;}
+.main{flex:1;padding:28px 34px 60px;max-width:1180px;}
+.topbar{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:26px;flex-wrap:wrap;gap:10px;}
+.topbar h2{margin:0;font-size:22px;}
+.topbar .sub{color:#8a8268;font-size:12.5px;margin-top:2px;}
+.view{display:none;}
+.view.active{display:block;}
+
+/* ---- Grid / cards ---- */
+.kpi-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:14px;margin-bottom:22px;}
+.kpi{background:var(--card);border:1px solid var(--line);padding:16px 16px 14px;position:relative;}
+.kpi .label{font-size:11px;text-transform:uppercase;letter-spacing:1px;color:#8a8268;}
+.kpi .val{font-family:'Archivo Black',sans-serif;font-size:26px;margin-top:6px;}
+.kpi .delta{font-size:11.5px;margin-top:4px;font-weight:600;}
+.up{color:var(--good);} .down{color:var(--danger);}
+.row-2{display:grid;grid-template-columns:1.4fr 1fr;gap:16px;margin-bottom:16px;}
+@media (max-width:820px){.row-2{grid-template-columns:1fr;} .side{width:74px;} .side .lbl{display:none;} .brand span.lbl{display:none;} .main{padding:20px 16px 60px;}}
+.panel{background:var(--card);border:1px solid var(--line);padding:18px 20px;}
+.panel h3{margin:0 0 14px;font-size:14px;text-transform:uppercase;letter-spacing:1px;}
+canvas{max-width:100%;}
+
+table{width:100%;border-collapse:collapse;font-size:13px;}
+th{text-align:left;font-size:11px;text-transform:uppercase;letter-spacing:.6px;color:#8a8268;padding:8px 10px;border-bottom:1px solid var(--line);}
+td{padding:9px 10px;border-bottom:1px solid var(--line);}
+tr:last-child td{border-bottom:none;}
+.tbl-wrap{overflow-x:auto;background:var(--card);border:1px solid var(--line);}
+.pill{display:inline-block;padding:2px 8px;font-size:11px;border-radius:2px;font-weight:600;}
+.pill-cyan{background:rgba(0,145,200,.14);color:var(--cyan);}
+.pill-mag{background:rgba(214,0,111,.14);color:var(--magenta);}
+.pill-yel{background:rgba(232,164,0,.16);color:#8a6300;}
+.pill-low{background:rgba(179,38,30,.14);color:var(--danger);}
+.toolbar{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;gap:10px;flex-wrap:wrap;}
+.toolbar input{padding:8px 10px;border:1px solid var(--line);background:var(--paper);color:var(--ink);font-family:inherit;font-size:13px;min-width:200px;}
+.btn-add{background:var(--ink);color:var(--paper);padding:8px 14px;font-size:12.5px;}
+
+/* ---- AI insights ---- */
+.insight-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:14px;}
+.insight{background:var(--card);border:1px solid var(--line);padding:18px;border-top:3px solid var(--cyan);}
+.insight:nth-child(2){border-top-color:var(--magenta);}
+.insight:nth-child(3){border-top-color:var(--danger);}
+.insight:nth-child(4){border-top-color:var(--yellow);}
+.insight:nth-child(5){border-top-color:var(--good);}
+.insight .tag{font-size:10.5px;text-transform:uppercase;letter-spacing:1px;color:#8a8268;display:flex;align-items:center;gap:6px;}
+.insight .lead{font-family:'Archivo Black',sans-serif;font-size:19px;margin:8px 0 4px;}
+.insight .note{font-size:12.5px;color:#7a7360;line-height:1.5;}
+.gen-note{font-size:11px;color:#8a8268;margin-top:18px;}
+
+/* ---- Onboarding ---- */
+#onboarding{position:fixed;inset:0;background:var(--paper);z-index:55;display:none;align-items:center;justify-content:center;padding:20px;}
+.ob-card{background:var(--card);border:1px solid var(--line);width:min(560px,94vw);padding:38px 34px;max-height:90vh;overflow-y:auto;}
+.ob-step{display:none;}
+.ob-step.active{display:block;}
+.ob-progress{font-size:11px;color:#8a8268;margin-bottom:10px;text-transform:uppercase;letter-spacing:1px;}
+.ob-tabs{display:flex;gap:8px;margin-bottom:16px;}
+.ob-tab{padding:8px 14px;font-size:12.5px;border:1px solid var(--line);background:var(--paper);cursor:pointer;}
+.ob-tab.active{background:var(--ink);color:var(--paper);}
+.ob-panel{display:none;}
+.ob-panel.active{display:block;}
+.ob-list{font-size:12.5px;margin-top:10px;max-height:120px;overflow-y:auto;border-top:1px solid var(--line);padding-top:8px;}
+.ob-list div{padding:4px 0;border-bottom:1px solid var(--line);}
+
+/* ---- Modals ---- */
+.modal-overlay{position:fixed;inset:0;background:rgba(20,18,10,.5);display:none;align-items:center;justify-content:center;z-index:60;padding:20px;}
+.modal-box{background:var(--card);border:1px solid var(--line);width:min(420px,94vw);padding:26px 24px;max-height:86vh;overflow-y:auto;}
+.modal-box h3{margin:0 0 4px;font-size:17px;}
+.modal-box .sub{color:#8a8268;font-size:12px;margin-bottom:18px;}
+.modal-actions{display:flex;justify-content:flex-end;gap:10px;margin-top:18px;}
+.btn-ghost{background:transparent;border:1px solid var(--line);color:var(--ink);padding:10px 16px;font-size:13px;cursor:pointer;}
+.field select{width:100%;padding:10px 12px;border:1px solid var(--line);background:var(--paper);color:var(--ink);font-family:inherit;font-size:14px;}
+</style>
+</head>
+<body>
+
+<div id="login">
+  <div class="login-card">
+    <div style="display:flex;align-items:center;gap:8px;margin-bottom:18px;">
+      <div class="reg" style="color:var(--magenta)"><div class="reg-circle"></div></div>
+      <span class="display" style="font-size:14px;">PRESSPOINT</span>
+    </div>
+    <h1>Admin login</h1>
+    <p>Sign in to open the growth dashboard.</p>
+    <form id="loginForm">
+      <div class="field"><label for="u">Username</label><input id="u" value="admin" autocomplete="username"></div>
+      <div class="field"><label for="p">Password</label><input id="p" type="password" value="printshop2026" autocomplete="current-password"></div>
+      <button class="btn btn-primary" type="submit">Log in</button>
+    </form>
+    <div class="hint">Demo credentials are pre-filled — just press Log in.</div>
+  </div>
+</div>
+
+<div id="onboarding">
+  <div class="ob-card">
+    <div class="ob-progress" id="obProgress">Step 1 of 2 — Account setup</div>
+    <div class="ob-step active" id="obStep1">
+      <h1 style="margin:0 0 8px;">Welcome to PressPoint</h1>
+      <p style="color:#8a8268;font-size:13.5px;line-height:1.6;">Let's get your shop set up. We'll start by loading your current inventory so stock tracking and AI alerts work from day one.</p>
+      <div class="modal-actions" style="margin-top:28px;">
+        <button class="btn btn-primary" id="obToStep2" style="width:auto;padding:11px 22px;">Start setup</button>
+      </div>
+    </div>
+    <div class="ob-step" id="obStep2">
+      <h1 style="margin:0 0 4px;font-size:22px;">Upload your inventory</h1>
+      <p style="color:#8a8268;font-size:13px;margin:0 0 16px;">Choose how you'd like to add your materials.</p>
+      <div class="ob-tabs">
+        <div class="ob-tab active" data-obtab="csv">Import CSV</div>
+        <div class="ob-tab" data-obtab="manual">Add manually</div>
+      </div>
+      <div class="ob-panel active" id="obPanelCsv">
+        <div class="field"><label>CSV file (columns: name, onHand, reorder, unit)</label><input type="file" id="obCsvFile" accept=".csv"></div>
+      </div>
+      <div class="ob-panel" id="obPanelManual">
+        <div class="field"><label>Material name</label><input id="obMatName" placeholder="e.g. A4 Paper (80gsm)"></div>
+        <div style="display:flex;gap:10px;">
+          <div class="field" style="flex:1;"><label>On hand</label><input id="obMatQty" type="number"></div>
+          <div class="field" style="flex:1;"><label>Reorder level</label><input id="obMatReorder" type="number"></div>
+        </div>
+        <div class="field"><label>Unit</label><input id="obMatUnit" placeholder="reams, rolls…"></div>
+        <button class="btn-ghost" id="obAddMatBtn" type="button">+ Add this item</button>
+      </div>
+      <div class="ob-list" id="obList"></div>
+      <div class="modal-actions">
+        <button class="btn-ghost" id="obSkip" type="button">Skip for now</button>
+        <button class="btn btn-primary" id="obFinish" style="width:auto;padding:11px 22px;" type="button">Finish setup</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="modal-overlay" id="modalOverlay"><div class="modal-box" id="modalBox"></div></div>
+
+<div id="app">
+<div class="shell">
+  <div class="side">
+    <div class="brand"><div class="reg" style="color:var(--magenta)"><div class="reg-circle"></div></div><span class="display lbl">PRESSPOINT</span></div>
+    <div class="nav-item active" data-view="overview"><span class="lbl">Overview</span></div>
+    <div class="nav-item" data-view="customers"><span class="lbl">Customers</span></div>
+    <div class="nav-item" data-view="sales"><span class="lbl">Sales</span></div>
+    <div class="nav-item" data-view="inventory"><span class="lbl">Inventory</span></div>
+    <div class="nav-item" data-view="jobs"><span class="lbl">Print Jobs</span></div>
+    <div class="nav-item" data-view="reports"><span class="lbl">Reports</span></div>
+    <div class="nav-item" data-view="ai"><span class="lbl">AI Insights</span></div>
+    <div class="side-foot lbl">Signed in as <strong>admin</strong><br><button id="logout">Log out</button></div>
+  </div>
+  <div class="main">
+
+    <div class="view active" id="v-overview">
+      <div class="topbar"><div><h2>Overview</h2><div class="sub">Business performance at a glance</div></div></div>
+      <div class="kpi-grid" id="kpiGrid"></div>
+      <div class="row-2">
+        <div class="panel"><h3>Revenue — last 6 months</h3><canvas id="revChart" height="180"></canvas></div>
+        <div class="panel"><h3>Revenue by service</h3><canvas id="svcChart" height="180"></canvas></div>
+      </div>
+      <div class="panel"><h3>Latest jobs</h3><div id="latestJobs"></div></div>
+    </div>
+
+    <div class="view" id="v-customers">
+      <div class="topbar"><div><h2>Customers</h2><div class="sub">Accounts and order history</div></div></div>
+      <div class="toolbar"><input id="custSearch" placeholder="Search customers…"><button class="btn btn-add" id="addCust">+ Add customer</button></div>
+      <div class="tbl-wrap"><table><thead><tr><th>Name</th><th>Contact</th><th>Orders</th><th>Total spend</th><th>Last order</th></tr></thead><tbody id="custBody"></tbody></table></div>
+    </div>
+
+    <div class="view" id="v-sales">
+      <div class="topbar"><div><h2>Sales Records</h2><div class="sub">All recorded transactions</div></div></div>
+      <div class="toolbar"><input id="saleSearch" placeholder="Search by customer or service…"><button class="btn btn-add" id="addSale">+ Record sale</button></div>
+      <div class="tbl-wrap"><table><thead><tr><th>Date</th><th>Customer</th><th>Service</th><th>Qty</th><th>Amount</th><th>Status</th></tr></thead><tbody id="saleBody"></tbody></table></div>
+    </div>
+
+    <div class="view" id="v-inventory">
+      <div class="topbar"><div><h2>Inventory Tracking</h2><div class="sub">Paper, ink and consumables</div></div></div>
+      <div class="toolbar"><input id="invSearch" placeholder="Search materials…">
+        <span>
+          <button class="btn btn-add" id="addInv">+ Add material</button>
+          <button class="btn btn-add" id="importInvBtn" style="background:var(--cyan);">Import CSV</button>
+          <input type="file" id="importInvFile" accept=".csv" style="display:none;">
+        </span>
+      </div>
+      <div style="font-size:11px;color:#8a8268;margin:-6px 0 12px;">CSV columns: name, onHand, reorder, unit</div>
+      <div class="tbl-wrap"><table><thead><tr><th>Material</th><th>On hand</th><th>Reorder level</th><th>Unit</th><th>Status</th></tr></thead><tbody id="invBody"></tbody></table></div>
+    </div>
+
+    <div class="view" id="v-jobs">
+      <div class="topbar"><div><h2>Printing Job Management</h2><div class="sub">Active and completed jobs</div></div></div>
+      <div class="toolbar"><input id="jobSearch" placeholder="Search jobs…"><button class="btn btn-add" id="addJob">+ New job</button></div>
+      <div class="tbl-wrap"><table><thead><tr><th>Job</th><th>Customer</th><th>Service</th><th>Due</th><th>Status</th><th>Action</th></tr></thead><tbody id="jobBody"></tbody></table></div>
+    </div>
+
+    <div class="view" id="v-reports">
+      <div class="topbar"><div><h2>Monthly Sales Report</h2><div class="sub" id="reportMonthLabel"></div></div></div>
+      <div class="panel" style="margin-bottom:16px;"><canvas id="reportChart" height="140"></canvas></div>
+      <div class="tbl-wrap"><table><thead><tr><th>Service</th><th>Units sold</th><th>Revenue</th><th>Share</th></tr></thead><tbody id="reportBody"></tbody></table></div>
+    </div>
+
+    <div class="view" id="v-ai">
+      <div class="topbar"><div><h2>AI Insights Panel</h2><div class="sub">Generated automatically from current business data</div></div></div>
+      <div class="insight-grid" id="insightGrid"></div>
+      <div class="insight-grid" style="margin-top:14px;" id="mlInsightGrid"></div>
+      <div class="gen-note">Insights recompute from live customer, sales and inventory records whenever the underlying data changes. The churn forecast card calls the trained ML model directly (see churn_api.py) when it's running locally.</div>
+    </div>
+
+  </div>
+</div>
+</div>
+
+<script>
+(function(){
+"use strict";
+
+/* ---------- Seed data ---------- */
+const services = ["Flyers","Business Cards","Banners","Posters","Brochures","Custom Packaging"];
+const monthNames = ["Apr","May","Jun","Jul","Aug","Sep"];
+
+const customers = [
+  {name:"Adaeze Events Co.", contact:"adaeze@events.ng", orders:14, spend:412000, last:"2026-09-20"},
+  {name:"Bright Star Academy", contact:"info@brightstar.ng", orders:9, spend:268500, last:"2026-09-18"},
+  {name:"Lekan's Bakery", contact:"lekan.bakery@gmail.com", orders:21, spend:531000, last:"2026-09-24"},
+  {name:"Coastal Realty Ltd.", contact:"hello@coastalrealty.ng", orders:6, spend:189000, last:"2026-08-30"},
+  {name:"Femi Adeyemi", contact:"femi.a@outlook.com", orders:3, spend:52000, last:"2026-09-02"},
+  {name:"Unity Church", contact:"admin@unitychurch.ng", orders:11, spend:245000, last:"2026-09-21"},
+];
+
+function d(offset){const dt=new Date(2026,8,26);dt.setDate(dt.getDate()-offset);return dt.toISOString().slice(0,10);}
+
+const sales = [
+  {date:d(1), customer:"Lekan's Bakery", service:"Flyers", qty:2000, amount:65000, status:"Paid"},
+  {date:d(2), customer:"Adaeze Events Co.", service:"Banners", qty:6, amount:78000, status:"Paid"},
+  {date:d(3), customer:"Unity Church", service:"Brochures", qty:500, amount:54000, status:"Paid"},
+  {date:d(4), customer:"Bright Star Academy", service:"Business Cards", qty:1000, amount:32000, status:"Pending"},
+  {date:d(5), customer:"Coastal Realty Ltd.", service:"Posters", qty:150, amount:41000, status:"Paid"},
+  {date:d(6), customer:"Lekan's Bakery", service:"Custom Packaging", qty:800, amount:96000, status:"Paid"},
+  {date:d(8), customer:"Femi Adeyemi", service:"Flyers", qty:500, amount:17500, status:"Paid"},
+  {date:d(9), customer:"Adaeze Events Co.", service:"Flyers", qty:3000, amount:88000, status:"Paid"},
+  {date:d(11), customer:"Unity Church", service:"Posters", qty:100, amount:28000, status:"Paid"},
+  {date:d(13), customer:"Lekan's Bakery", service:"Business Cards", qty:1500, amount:44000, status:"Paid"},
+  {date:d(15), customer:"Bright Star Academy", service:"Brochures", qty:600, amount:61000, status:"Paid"},
+  {date:d(18), customer:"Lekan's Bakery", service:"Flyers", qty:2500, amount:72000, status:"Pending"},
+];
+
+const inventory = [
+  {name:"A4 Paper (80gsm)", onHand:120, reorder:200, unit:"reams"},
+  {name:"A3 Paper (150gsm)", onHand:340, reorder:150, unit:"reams"},
+  {name:"CMYK Ink Set", onHand:8, reorder:10, unit:"cartridges"},
+  {name:"Vinyl Banner Roll", onHand:22, reorder:8, unit:"rolls"},
+  {name:"Laminate Film", onHand:35, reorder:40, unit:"rolls"},
+  {name:"Business Card Stock", onHand:60, reorder:50, unit:"packs"},
+];
+
+const jobs = [
+  {job:"JOB-1042", customer:"Adaeze Events Co.", service:"Banners", due:"2026-09-29", status:"In progress"},
+  {job:"JOB-1043", customer:"Bright Star Academy", service:"Business Cards", due:"2026-09-30", status:"Design"},
+  {job:"JOB-1044", customer:"Lekan's Bakery", service:"Flyers", due:"2026-09-27", status:"Printing"},
+  {job:"JOB-1045", customer:"Coastal Realty Ltd.", service:"Posters", due:"2026-10-02", status:"Queued"},
+  {job:"JOB-1046", customer:"Unity Church", service:"Brochures", due:"2026-09-28", status:"Completed"},
+];
+
+// last 6 months of revenue (₦, thousands) — trending up with one dip
+const revenueSeries = [1180, 1340, 1265, 1510, 1690, 1840];
+
+/* ---------- Persistence (per-viewer, optional) ---------- */
+function loadState(){
+  try{
+    const raw = localStorage.getItem('presspoint_state');
+    if(raw) return JSON.parse(raw);
+  }catch(e){}
+  return null;
+}
+function saveState(){
+  try{
+    localStorage.setItem('presspoint_state', JSON.stringify({customers,sales,inventory,jobs}));
+  }catch(e){}
+}
+const saved = loadState();
+if(saved){
+  customers.length=0; customers.push(...saved.customers);
+  sales.length=0; sales.push(...saved.sales);
+  inventory.length=0; inventory.push(...saved.inventory);
+  jobs.length=0; jobs.push(...saved.jobs);
+}
+
+const fmt = n => "₦" + Number(n).toLocaleString();
+
+/* ---------- Login ---------- */
+function enterDashboard(){
+  document.getElementById('onboarding').style.display='none';
+  document.getElementById('app').style.display='block';
+  renderAll();
+}
+document.getElementById('loginForm').addEventListener('submit', function(e){
+  e.preventDefault();
+  document.getElementById('login').style.display='none';
+  let onboarded=false;
+  try{ onboarded = localStorage.getItem('presspoint_onboarded')==='true'; }catch(err){}
+  if(onboarded){ enterDashboard(); }
+  else{ document.getElementById('onboarding').style.display='flex'; }
+});
+
+/* ---------- Onboarding flow ---------- */
+document.getElementById('obToStep2').addEventListener('click', ()=>{
+  document.getElementById('obStep1').classList.remove('active');
+  document.getElementById('obStep2').classList.add('active');
+  document.getElementById('obProgress').textContent = 'Step 2 of 2 — Upload inventory';
+});
+document.querySelectorAll('.ob-tab').forEach(tab=>{
+  tab.addEventListener('click', ()=>{
+    document.querySelectorAll('.ob-tab').forEach(t=>t.classList.remove('active'));
+    document.querySelectorAll('.ob-panel').forEach(p=>p.classList.remove('active'));
+    tab.classList.add('active');
+    document.getElementById(tab.dataset.obtab==='csv' ? 'obPanelCsv' : 'obPanelManual').classList.add('active');
+  });
+});
+function obLogAdded(name){
+  const list = document.getElementById('obList');
+  const row = document.createElement('div');
+  row.textContent = '+ ' + name;
+  list.appendChild(row);
+}
+document.getElementById('obAddMatBtn').addEventListener('click', ()=>{
+  const name = document.getElementById('obMatName').value.trim();
+  if(!name) return;
+  inventory.push({
+    name,
+    onHand: Number(document.getElementById('obMatQty').value)||0,
+    reorder: Number(document.getElementById('obMatReorder').value)||10,
+    unit: document.getElementById('obMatUnit').value.trim()||'units',
+  });
+  obLogAdded(name);
+  ['obMatName','obMatQty','obMatReorder','obMatUnit'].forEach(id=>document.getElementById(id).value='');
+});
+document.getElementById('obCsvFile').addEventListener('change', function(e){
+  const file = e.target.files[0]; if(!file) return;
+  parseInventoryCSV(file, added=>added.forEach(a=>obLogAdded(a.name)));
+});
+function finishOnboarding(){
+  try{ localStorage.setItem('presspoint_onboarded','true'); }catch(err){}
+  saveState();
+  enterDashboard();
+}
+document.getElementById('obSkip').addEventListener('click', finishOnboarding);
+document.getElementById('obFinish').addEventListener('click', finishOnboarding);
+
+/* ---------- Generic modal ---------- */
+function openModal(html){
+  document.getElementById('modalBox').innerHTML = html;
+  document.getElementById('modalOverlay').style.display='flex';
+}
+function closeModal(){ document.getElementById('modalOverlay').style.display='none'; }
+document.getElementById('modalOverlay').addEventListener('click', e=>{ if(e.target.id==='modalOverlay') closeModal(); });
+window.closeModal = closeModal;
+
+/* ---------- Shared CSV parser (used by onboarding + Inventory tab) ---------- */
+function parseInventoryCSV(file, onDone){
+  const reader = new FileReader();
+  reader.onload = ev=>{
+    const lines = ev.target.result.split(/\r?\n/).map(l=>l.trim()).filter(Boolean);
+    if(lines.length<2) return;
+    const header = lines[0].toLowerCase().split(",").map(h=>h.trim());
+    const idx = {name:header.indexOf("name"), onHand:header.indexOf("onhand"), reorder:header.indexOf("reorder"), unit:header.indexOf("unit")};
+    const added=[];
+    for(let i=1;i<lines.length;i++){
+      const cols = lines[i].split(",");
+      if(idx.name<0 || !cols[idx.name]) continue;
+      const item = {name:cols[idx.name].trim(), onHand:Number(cols[idx.onHand])||0, reorder:Number(cols[idx.reorder])||10, unit:(cols[idx.unit]||"units").trim()};
+      inventory.push(item); added.push(item);
+    }
+    saveState();
+    onDone(added);
+  };
+  reader.readAsText(file);
+}
+document.getElementById('logout').addEventListener('click', function(){
+  document.getElementById('app').style.display='none';
+  document.getElementById('login').style.display='flex';
+});
+
+/* ---------- Nav ---------- */
+document.querySelectorAll('.nav-item').forEach(item=>{
+  item.addEventListener('click', ()=>{
+    document.querySelectorAll('.nav-item').forEach(i=>i.classList.remove('active'));
+    item.classList.add('active');
+    document.querySelectorAll('.view').forEach(v=>v.classList.remove('active'));
+    document.getElementById('v-'+item.dataset.view).classList.add('active');
+  });
+});
+
+/* ---------- Derived analytics ---------- */
+function totalRevenue(){ return sales.reduce((s,x)=>s+x.amount,0); }
+function serviceTotals(){
+  const map = {};
+  services.forEach(s=>map[s]={units:0,revenue:0});
+  sales.forEach(s=>{ if(!map[s.service]) map[s.service]={units:0,revenue:0}; map[s.service].units+=s.qty; map[s.service].revenue+=s.amount; });
+  return map;
+}
+function bestSellingService(){
+  const totals = serviceTotals();
+  let best=null,max=-1;
+  for(const k in totals){ if(totals[k].revenue>max){max=totals[k].revenue;best=k;} }
+  return {name:best, revenue:max};
+}
+function mostActiveCustomer(){
+  return customers.reduce((a,b)=> b.orders>a.orders?b:a, customers[0]);
+}
+function lowStockItems(){
+  return inventory.filter(i=>i.onHand<=i.reorder);
+}
+function revenueGrowthPct(){
+  const a = revenueSeries[revenueSeries.length-2], b = revenueSeries[revenueSeries.length-1];
+  return (((b-a)/a)*100).toFixed(1);
+}
+function salesTrendSummary(){
+  const last3 = revenueSeries.slice(-3);
+  const risingAll = last3[2]>last3[1] && last3[1]>last3[0];
+  const growth = revenueGrowthPct();
+  if(risingAll) return `Revenue has risen for 3 straight months, up ${growth}% this month — driven mainly by ${bestSellingService().name.toLowerCase()}.`;
+  return `Revenue moved ${growth>0?"up":"down"} ${Math.abs(growth)}% this month, with ${bestSellingService().name.toLowerCase()} leading sales.`;
+}
+
+/* ---------- Renderers ---------- */
+let charts = {};
+function destroy(k){ if(charts[k]){ charts[k].destroy(); delete charts[k]; } }
+
+function renderKPIs(){
+  const rev = totalRevenue();
+  const growth = revenueGrowthPct();
+  const pending = sales.filter(s=>s.status==="Pending").length;
+  const activeJobs = jobs.filter(j=>j.status!=="Completed").length;
+  const grid = document.getElementById('kpiGrid');
+  grid.innerHTML = `
+    <div class="kpi"><div class="label">Total revenue</div><div class="val">${fmt(rev)}</div><div class="delta up">▲ ${growth}% vs last month</div></div>
+    <div class="kpi"><div class="label">Customers</div><div class="val">${customers.length}</div><div class="delta">${mostActiveCustomer().name} most active</div></div>
+    <div class="kpi"><div class="label">Active jobs</div><div class="val">${activeJobs}</div><div class="delta">${jobs.length} total on file</div></div>
+    <div class="kpi"><div class="label">Pending payments</div><div class="val">${pending}</div><div class="delta ${pending>0?'down':''}">${pending>0? "needs follow-up" : "all clear"}</div></div>
+  `;
+}
+
+function renderOverviewCharts(){
+  destroy('rev'); destroy('svc');
+  const ctxR = document.getElementById('revChart');
+  charts.rev = new Chart(ctxR, {type:'line', data:{labels:monthNames, datasets:[{label:'Revenue (₦k)', data:revenueSeries, borderColor:'#0091C8', backgroundColor:'rgba(0,145,200,.12)', tension:.35, fill:true, pointBackgroundColor:'#0091C8'}]}, options:{plugins:{legend:{display:false}}, scales:{y:{beginAtZero:false}}}});
+  const totals = serviceTotals();
+  const labels = Object.keys(totals).filter(k=>totals[k].revenue>0);
+  const data = labels.map(k=>totals[k].revenue);
+  const ctxS = document.getElementById('svcChart');
+  charts.svc = new Chart(ctxS, {type:'bar', data:{labels, datasets:[{label:'Revenue', data, backgroundColor:['#0091C8','#D6006F','#E8A400','#1E7A46','#7a5cff','#c9622a']}]}, options:{plugins:{legend:{display:false}}, indexAxis:'y'}});
+}
+
+function renderLatestJobs(){
+  const rows = jobs.slice(0,5).map(j=>`<div style="display:flex;justify-content:space-between;padding:8px 0;border-bottom:1px solid var(--line);font-size:13px;">
+    <span>${j.job} — ${j.customer}</span><span class="pill ${statusPill(j.status)}">${j.status}</span></div>`).join("");
+  document.getElementById('latestJobs').innerHTML = rows;
+}
+function statusPill(s){
+  if(s==="Completed") return "pill-cyan";
+  if(s==="Queued") return "pill-yel";
+  if(s==="Printing"||s==="In progress") return "pill-mag";
+  return "pill-yel";
+}
+
+function renderCustomers(filter=""){
+  const body = document.getElementById('custBody');
+  body.innerHTML = customers.filter(c=>c.name.toLowerCase().includes(filter.toLowerCase())).map(c=>`
+    <tr><td>${c.name}</td><td class="mono">${c.contact}</td><td>${c.orders}</td><td>${fmt(c.spend)}</td><td>${c.last}</td></tr>
+  `).join("");
+}
+function renderSales(filter=""){
+  const body = document.getElementById('saleBody');
+  body.innerHTML = sales.filter(s=> (s.customer+s.service).toLowerCase().includes(filter.toLowerCase())).map(s=>`
+    <tr><td>${s.date}</td><td>${s.customer}</td><td>${s.service}</td><td>${s.qty}</td><td>${fmt(s.amount)}</td><td><span class="pill ${s.status==='Paid'?'pill-cyan':'pill-yel'}">${s.status}</span></td></tr>
+  `).join("");
+}
+function renderInventory(filter=""){
+  const body = document.getElementById('invBody');
+  body.innerHTML = inventory.filter(i=>i.name.toLowerCase().includes(filter.toLowerCase())).map(i=>{
+    const low = i.onHand<=i.reorder;
+    return `<tr><td>${i.name}</td><td>${i.onHand}</td><td>${i.reorder}</td><td>${i.unit}</td><td><span class="pill ${low?'pill-low':'pill-cyan'}">${low?'Low stock':'OK'}</span></td></tr>`;
+  }).join("");
+}
+function renderJobs(filter=""){
+  const body = document.getElementById('jobBody');
+  body.innerHTML = jobs.filter(j=>(j.job+j.customer+j.service).toLowerCase().includes(filter.toLowerCase())).map(j=>`
+    <tr><td class="mono">${j.job}</td><td>${j.customer}</td><td>${j.service}</td><td>${j.due}</td><td><span class="pill ${statusPill(j.status)}">${j.status}</span></td>
+    <td>${j.status!=="Completed" ? `<button class="btn btn-add" style="padding:5px 10px;font-size:11.5px;" data-complete-job="${j.job}">Mark complete</button>` : "—"}</td></tr>
+  `).join("");
+}
+
+// Event delegation: handles "Mark complete" clicks for jobs rendered above.
+// Completing a job is the trigger point for logging material usage, so
+// inventory stays current without a separate manual update step.
+document.getElementById('jobBody').addEventListener('click', function(e){
+  const btn = e.target.closest('[data-complete-job]');
+  if(!btn) return;
+  completeJobModal(btn.dataset.completeJob);
+});
+
+function completeJobModal(jobId){
+  const job = jobs.find(j=>j.job===jobId);
+  if(!job) return;
+  openModal(`
+    <h3>Complete ${jobId}</h3><div class="sub">Log the material this job used so inventory and AI insights update automatically — no separate inventory edit needed.</div>
+    <div class="field"><label>Material used</label><select id="mCompMat"><option value="">— none —</option>${inventory.map(i=>`<option>${i.name}</option>`).join('')}</select></div>
+    <div class="field"><label>Quantity used</label><input type="number" id="mCompQty" value="0"></div>
+    <div class="modal-actions"><button class="btn-ghost" onclick="closeModal()">Cancel</button><button class="btn btn-primary" style="width:auto;padding:10px 18px;" id="mCompSubmit">Complete job & log usage</button></div>
+  `);
+  document.getElementById('mCompSubmit').addEventListener('click', ()=>{
+    const matName = document.getElementById('mCompMat').value;
+    const qty = Number(document.getElementById('mCompQty').value) || 0;
+    const item = inventory.find(i=>i.name===matName);
+    if(item) item.onHand = Math.max(0, item.onHand - qty);
+    job.status = "Completed";
+    saveState(); closeModal();
+    renderJobs(document.getElementById('jobSearch').value);
+    renderInventory(document.getElementById('invSearch').value);
+    renderLatestJobs(); renderKPIs(); renderInsights();
+  });
+}
+
+/* ---------- CSV import for inventory ---------- */
+document.getElementById('importInvBtn').addEventListener('click', ()=> document.getElementById('importInvFile').click());
+document.getElementById('importInvFile').addEventListener('change', function(e){
+  const file = e.target.files[0];
+  if(!file) return;
+  parseInventoryCSV(file, added=>{
+    renderInventory(); renderInsights();
+    alert(`Imported ${added.length} material${added.length===1?"":"s"} from CSV.`);
+  });
+  e.target.value = "";
+});
+
+function renderReport(){
+  document.getElementById('reportMonthLabel').textContent = "September 2026 — service breakdown";
+  const totals = serviceTotals();
+  const rev = totalRevenue();
+  const labels = Object.keys(totals).filter(k=>totals[k].units>0);
+  const body = document.getElementById('reportBody');
+  body.innerHTML = labels.map(k=>`<tr><td>${k}</td><td>${totals[k].units.toLocaleString()}</td><td>${fmt(totals[k].revenue)}</td><td>${((totals[k].revenue/rev)*100).toFixed(1)}%</td></tr>`).join("");
+  destroy('report');
+  charts.report = new Chart(document.getElementById('reportChart'), {type:'bar', data:{labels, datasets:[{label:'Revenue', data:labels.map(k=>totals[k].revenue), backgroundColor:'#D6006F'}]}, options:{plugins:{legend:{display:false}}}});
+}
+
+function renderInsights(){
+  const best = bestSellingService();
+  const active = mostActiveCustomer();
+  const low = lowStockItems();
+  const growth = revenueGrowthPct();
+  const grid = document.getElementById('insightGrid');
+  grid.innerHTML = `
+    <div class="insight"><div class="tag">Best selling service</div><div class="lead">${best.name}</div><div class="note">${fmt(best.revenue)} in recorded revenue this period, ahead of every other service line.</div></div>
+    <div class="insight"><div class="tag">Most active customer</div><div class="lead">${active.name}</div><div class="note">${active.orders} orders on file, totalling ${fmt(active.spend)} — your strongest relationship to protect.</div></div>
+    <div class="insight"><div class="tag">Low inventory alert</div><div class="lead">${low.length? low.length+" item"+(low.length>1?"s":"") : "None"}</div><div class="note">${low.length? low.map(i=>i.name).join(", ")+" at or below reorder level." : "All materials are above their reorder thresholds."}</div></div>
+    <div class="insight"><div class="tag">Sales trend</div><div class="lead">${growth>0?"Trending up":"Trending down"}</div><div class="note">${salesTrendSummary()}</div></div>
+    <div class="insight"><div class="tag">Revenue growth</div><div class="lead">${growth>0?"+":""}${growth}%</div><div class="note">Change in monthly revenue compared to the previous month.</div></div>
+  `;
+}
+
+function renderAll(){
+  renderKPIs();
+  renderOverviewCharts();
+  renderLatestJobs();
+  renderCustomers();
+  renderSales();
+  renderInventory();
+  renderJobs();
+  renderReport();
+  renderInsights();
+  renderMLChurnInsight();
+}
+
+/* ---------- Live ML churn prediction (calls churn_api.py) ---------- */
+// This card is separate from the five rule-based insights above: it
+// calls the trained RandomForestClassifier directly over HTTP. It only
+// works when churn_api.py is running locally (uvicorn churn_api:app
+// --reload --port 8000) on the SAME machine viewing this page -- a
+// hosted/published copy of this dashboard cannot reach your laptop.
+const ML_API_URL = "http://127.0.0.1:8000/predict-churn";
+
+// The churn model expects these 5 specific fields (see train_churn_model.py).
+// The dashboard's customer records don't track that level of detail, so
+// this maps what we *do* have onto reasonable approximations -- good
+// enough to demonstrate the live integration, not a substitute for
+// tracking the real fields in a production system.
+function approximateChurnFeatures(customer){
+  const today = new Date(2026, 8, 26); // matches the seed data's reference date
+  const lastOrderDate = new Date(customer.last);
+  const daysSince = Math.max(0, Math.round((today - lastOrderDate) / 86400000));
+  const avgOrderValue = customer.orders > 0 ? customer.spend / customer.orders : 0;
+  return {
+    days_since_last_order: daysSince,
+    orders_prior_3mo: Math.max(1, Math.round(customer.orders * 0.6)),
+    orders_last_3mo: Math.max(0, Math.round(customer.orders * 0.4)),
+    avg_order_value_prior_3mo: Math.round(avgOrderValue),
+    avg_order_value_last_3mo: Math.round(avgOrderValue),
+  };
+}
+
+async function renderMLChurnInsight(){
+  const grid = document.getElementById('mlInsightGrid');
+  grid.innerHTML = `<div class="insight" style="border-top-color:var(--magenta);">
+    <div class="tag">ML churn forecast (live model)</div>
+    <div class="lead">Checking...</div>
+    <div class="note">Calling the trained model at ${ML_API_URL}</div></div>`;
+
+  try{
+    const results = await Promise.all(customers.map(async c=>{
+      const res = await fetch(ML_API_URL, {
+        method: "POST",
+        headers: {"Content-Type": "application/json"},
+        body: JSON.stringify(approximateChurnFeatures(c)),
+      });
+      if(!res.ok) throw new Error("API error");
+      const data = await res.json();
+      return {name: c.name, ...data};
+    }));
+    results.sort((a,b)=>b.churn_probability - a.churn_probability);
+    const top = results[0];
+    grid.innerHTML = `<div class="insight" style="border-top-color:var(--magenta);">
+      <div class="tag">ML churn forecast (live model)</div>
+      <div class="lead">${top.name}</div>
+      <div class="note">${(top.churn_probability*100).toFixed(0)}% predicted churn risk from the trained model (flagged as ${top.at_risk ? "at risk" : "not at risk"} at the ${(top.threshold_used*100).toFixed(0)}% operating threshold) -- computed live, not from the rule-based estimate above.</div></div>`;
+  }catch(err){
+    grid.innerHTML = `<div class="insight" style="border-top-color:var(--line);">
+      <div class="tag">ML churn forecast (live model)</div>
+      <div class="lead">Model offline</div>
+      <div class="note">Couldn't reach ${ML_API_URL}. Run "uvicorn churn_api:app --reload --port 8000" locally, on the same machine viewing this page, to enable this card.</div></div>`;
+  }
+}
+
+/* ---------- Search wiring ---------- */
+document.getElementById('custSearch').addEventListener('input', e=>renderCustomers(e.target.value));
+document.getElementById('saleSearch').addEventListener('input', e=>renderSales(e.target.value));
+document.getElementById('invSearch').addEventListener('input', e=>renderInventory(e.target.value));
+document.getElementById('jobSearch').addEventListener('input', e=>renderJobs(e.target.value));
+
+/* ---------- Add actions (simple prompt-based, demo-friendly) ---------- */
+document.getElementById('addCust').addEventListener('click', ()=>{
+  const name = prompt("Customer name?");
+  if(!name) return;
+  customers.push({name, contact:"—", orders:0, spend:0, last:new Date().toISOString().slice(0,10)});
+  saveState(); renderCustomers(); renderKPIs(); renderInsights();
+});
+document.getElementById('addSale').addEventListener('click', ()=>{
+  const customer = prompt("Customer name?"); if(!customer) return;
+  const service = prompt("Service ("+services.join(", ")+")?") || services[0];
+  const amount = Number(prompt("Amount (₦)?")) || 0;
+  sales.push({date:new Date().toISOString().slice(0,10), customer, service, qty:1, amount, status:"Pending"});
+  saveState(); renderSales(); renderKPIs(); renderOverviewCharts(); renderReport(); renderInsights();
+});
+document.getElementById('addInv').addEventListener('click', ()=>{
+  const name = prompt("Material name?"); if(!name) return;
+  const onHand = Number(prompt("Quantity on hand?")) || 0;
+  inventory.push({name, onHand, reorder:10, unit:"units"});
+  saveState(); renderInventory(); renderInsights();
+});
+document.getElementById('addJob').addEventListener('click', ()=>{
+  openModal(`
+    <h3>New print job</h3><div class="sub">Create a job and assign it to a customer.</div>
+    <div class="field"><label>Customer</label><select id="mJobCustomer">${customers.map(c=>`<option>${c.name}</option>`).join('')}</select></div>
+    <div class="field"><label>Service</label><select id="mJobService">${services.map(s=>`<option>${s}</option>`).join('')}</select></div>
+    <div class="field"><label>Due date</label><input type="date" id="mJobDue"></div>
+    <div class="modal-actions"><button class="btn-ghost" onclick="closeModal()">Cancel</button><button class="btn btn-primary" style="width:auto;padding:10px 18px;" id="mJobSubmit">Create job</button></div>
+  `);
+  document.getElementById('mJobSubmit').addEventListener('click', ()=>{
+    const customer = document.getElementById('mJobCustomer').value;
+    const service = document.getElementById('mJobService').value;
+    const due = document.getElementById('mJobDue').value || new Date().toISOString().slice(0,10);
+    jobs.push({job:"JOB-"+(1040+jobs.length+7), customer, service, due, status:"Queued"});
+    saveState(); closeModal(); renderJobs(); renderLatestJobs(); renderKPIs();
+  });
+});
+
+})();
+</script>
+</body>
+</html>
+//  python train_churn_model.py  
